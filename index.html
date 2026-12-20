@@ -1,323 +1,861 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="vi" class="dark scroll-smooth">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Key Server Dashboard</title>
+  <title>Bgd Hub - Thế hệ tiếp theo của Roblox Script</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Plus Jakarta Sans & Montserrat -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            display: ['"Montserrat"', 'sans-serif'],
+          },
+          colors: {
+            bgd: {
+              bg: '#06050a',
+              card: '#100e17',
+              border: 'rgba(139, 92, 246, 0.22)',
+              purple: '#8b5cf6',
+              glow: '#a78bfa',
+              deep: '#4c1d95',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
   <style>
-    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { background: #0f172a; color: #f8fafc; margin: 0; padding: 16px; display: flex; justify-content: center; }
-    .container { width: 100%; max-width: 720px; }
-    .card { background: #1e293b; border-radius: 12px; padding: 20px; margin-bottom: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
-    h2, h3 { margin-top: 0; color: #38bdf8; }
-    .subtitle { font-size: 13px; color: #94a3b8; margin-top: -6px; margin-bottom: 12px; font-weight: 500; }
-    
-    /* Chữ By Teddy Mod to, nổi bật tại panel chỉnh key */
-    .brand-title {
-      font-size: 18px;
-      font-weight: 700;
-      color: #38bdf8;
-      background: linear-gradient(90deg, #38bdf8, #818cf8);
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: #06050a;
+      color: #f3f4f6;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Ambient purple radial glows */
+    .ambient-glow {
+      background:
+        radial-gradient(ellipse 65% 45% at 50% 0%, rgba(124, 58, 237, 0.22) 0%, transparent 70%),
+        radial-gradient(ellipse 40% 50% at 15% 40%, rgba(109, 40, 217, 0.16) 0%, transparent 70%),
+        radial-gradient(ellipse 40% 50% at 85% 45%, rgba(139, 92, 246, 0.18) 0%, transparent 70%),
+        radial-gradient(ellipse 55% 40% at 50% 85%, rgba(91, 33, 182, 0.15) 0%, transparent 70%);
+    }
+
+    /* Halftone canvas sits behind content */
+    #halftone-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.9;
+    }
+
+    /* Floating 3D-like crystal animations */
+    @keyframes float-slow {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-20px) rotate(4deg); }
+    }
+    @keyframes float-medium {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-14px) rotate(-5deg); }
+    }
+    @keyframes float-reverse {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(16px) rotate(3deg); }
+    }
+
+    .crystal-float-1 { animation: float-slow 7s ease-in-out infinite; }
+    .crystal-float-2 { animation: float-medium 5.5s ease-in-out infinite; }
+    .crystal-float-3 { animation: float-reverse 6.5s ease-in-out infinite; }
+
+    /* Neon gradient text */
+    .text-gradient-purple {
+      background: linear-gradient(135deg, #c4b5fd 0%, #a78bfa 40%, #8b5cf6 100%);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
-      margin-bottom: 16px;
-      letter-spacing: 0.5px;
+      background-clip: text;
     }
 
-    .row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
-    input, select, button { padding: 10px 12px; border-radius: 8px; border: 1px solid #334155; font-size: 14px; }
-    input, select { background: #0f172a; color: #fff; flex: 1; min-width: 140px; }
-    button { background: #0284c7; color: #fff; border: none; font-weight: 600; cursor: pointer; transition: 0.2s; }
-    button:hover { background: #0369a1; }
-    button.danger { background: #dc2626; padding: 6px 10px; font-size: 12px; }
-    button.danger:hover { background: #b91c1c; }
-    button.copy { background: #10b981; padding: 6px 10px; font-size: 12px; }
-    button.secondary { background: #475569; }
-    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
-    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid #334155; }
-    th { color: #94a3b8; }
-    .badge { padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: bold; }
-    .active { background: #065f46; color: #34d399; }
-    .expired { background: #7f1d1d; color: #fca5a5; }
-    .status { font-size: 13px; color: #fbbf24; margin-top: 8px; }
+    /* Glowing primary CTA button */
+    .btn-neon-purple {
+      background: linear-gradient(135deg, #7c3aed 0%, #8b5cf6 50%, #6d28d9 100%);
+      box-shadow: 0 0 24px rgba(139, 92, 246, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.35);
+      transition: all 0.25s ease;
+    }
+    .btn-neon-purple:hover {
+      box-shadow: 0 0 34px rgba(139, 92, 246, 0.75), inset 0 1px 1px rgba(255, 255, 255, 0.5);
+      transform: translateY(-1.5px);
+    }
+
+    /* Glass secondary button */
+    .btn-glass {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(12px);
+      transition: all 0.25s ease;
+    }
+    .btn-glass:hover {
+      background: rgba(139, 92, 246, 0.12);
+      border-color: rgba(167, 139, 250, 0.45);
+      transform: translateY(-1.5px);
+    }
+
+    /* Nav dropdown */
+    .nav-dropdown:hover .dropdown-menu {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0);
+    }
+    .dropdown-menu {
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(8px);
+      transition: all 0.2s ease;
+    }
+
+    /* Custom scrollbar for Hub UI */
+    .hub-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .hub-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .hub-scroll::-webkit-scrollbar-thumb {
+      background: rgba(141, 141, 144, 0.5);
+      border-radius: 9999px;
+    }
+    .hub-scroll::-webkit-scrollbar-thumb:hover {
+      background: #8b5cf6;
+    }
+
+    /* Custom range slider */
+    input[type="range"].hub-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 7px;
+      border-radius: 999px;
+      background: #2a2a30;
+      outline: none;
+    }
+    input[type="range"].hub-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #d8b4fe;
+      border: 2px solid #7c3aed;
+      box-shadow: 0 0 10px rgba(139, 92, 246, 0.8);
+      cursor: pointer;
+    }
+
+    /* Modal animation */
+    @keyframes modal-in {
+      from { opacity: 0; transform: scale(0.94) translateY(10px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .modal-animate {
+      animation: modal-in 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
   </style>
 </head>
-<body>
-<div class="container">
-  <!-- Màn hình khóa mật khẩu quản trị -->
-  <div class="card" id="loginCard">
-    <h3>🔒 Đăng Nhập Quản Trị Key</h3>
-    <div class="subtitle">By Teddy Mod</div>
-    <div class="row">
-      <input type="password" id="pinInput" placeholder="Nhập mật khẩu quản trị (Mặc định: 123456)...">
-      <button id="loginBtn">Mở Khóa</button>
+<body class="relative min-h-screen selection:bg-violet-500/30 selection:text-violet-200">
+
+  <!-- Background Ambient Glow -->
+  <div class="fixed inset-0 ambient-glow pointer-events-none z-0"></div>
+
+  <!-- Halftone Wave Dot Pattern Canvas -->
+  <canvas id="halftone-canvas"></canvas>
+
+  <!-- Floating 3D Purple Crystals (SVG) -->
+  <div class="fixed inset-0 pointer-events-none overflow-hidden z-0">
+    <!-- Left Large Crystal -->
+    <div class="crystal-float-1 absolute top-[24%] left-[4%] md:left-[8%] w-16 md:w-24 opacity-90 drop-shadow-[0_0_25px_rgba(139,92,246,0.65)]">
+      <svg viewBox="0 0 100 180" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="c1a" x1="0" y1="0" x2="100" y2="180" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#e9d5ff"/>
+            <stop offset="0.4" stop-color="#a855f7"/>
+            <stop offset="1" stop-color="#3b0764"/>
+          </linearGradient>
+          <linearGradient id="c1b" x1="100" y1="0" x2="0" y2="180" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#c084fc"/>
+            <stop offset="1" stop-color="#4c1d95"/>
+          </linearGradient>
+        </defs>
+        <polygon points="50,5 88,62 50,175 18,75" fill="url(#c1a)"/>
+        <polygon points="50,5 88,62 50,95" fill="rgba(255,255,255,0.45)"/>
+        <polygon points="50,95 88,62 50,175" fill="url(#c1b)" opacity="0.85"/>
+        <polygon points="50,5 18,75 50,95" fill="rgba(192,132,252,0.55)"/>
+      </svg>
+    </div>
+
+    <!-- Right Large Crystal -->
+    <div class="crystal-float-2 absolute top-[18%] right-[3%] md:right-[7%] w-24 md:w-36 opacity-90 drop-shadow-[0_0_32px_rgba(168,85,247,0.7)]" style="transform: rotate(22deg);">
+      <svg viewBox="0 0 120 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="c2a" x1="10" y1="0" x2="110" y2="200" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#f3e8ff"/>
+            <stop offset="0.35" stop-color="#9333ea"/>
+            <stop offset="1" stop-color="#2e1065"/>
+          </linearGradient>
+        </defs>
+        <polygon points="75,6 112,88 30,192 14,96" fill="url(#c2a)"/>
+        <polygon points="75,6 112,88 55,105" fill="rgba(255,255,255,0.5)"/>
+        <polygon points="75,6 14,96 55,105" fill="rgba(168,85,247,0.6)"/>
+        <polygon points="55,105 112,88 30,192" fill="rgba(88,28,135,0.85)"/>
+      </svg>
+    </div>
+
+    <!-- Bottom Left Crystal -->
+    <div class="crystal-float-3 hidden sm:block absolute top-[62%] left-[14%] w-20 md:w-28 opacity-80 drop-shadow-[0_0_24px_rgba(139,92,246,0.6)]">
+      <svg viewBox="0 0 180 70" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <polygon points="8,35 72,10 172,30 98,60" fill="url(#c1a)"/>
+        <polygon points="8,35 72,10 92,38" fill="rgba(255,255,255,0.4)"/>
+        <polygon points="92,38 172,30 98,60" fill="rgba(76,29,149,0.85)"/>
+      </svg>
+    </div>
+
+    <!-- Bottom Right Small Crystal -->
+    <div class="crystal-float-1 hidden sm:block absolute top-[68%] right-[12%] w-14 md:w-20 opacity-85 drop-shadow-[0_0_22px_rgba(168,85,247,0.65)]">
+      <svg viewBox="0 0 100 160" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <polygon points="60,8 92,66 28,152 16,74" fill="url(#c2a)"/>
+        <polygon points="60,8 92,66 48,84" fill="rgba(255,255,255,0.45)"/>
+      </svg>
+    </div>
+
+    <!-- Tiny floating shards -->
+    <div class="crystal-float-2 absolute top-[44%] left-[7%] w-5 opacity-60">
+      <svg viewBox="0 0 40 60" fill="none"><polygon points="20,2 36,24 18,58 4,28" fill="#a855f7"/></svg>
+    </div>
+    <div class="crystal-float-3 absolute top-[46%] right-[5%] w-6 opacity-50">
+      <svg viewBox="0 0 60 30" fill="none"><polygon points="2,15 28,4 58,15 30,26" fill="#c084fc"/></svg>
     </div>
   </div>
 
-  <!-- Khu vực tạo Key mới (Panel chính) -->
-  <div class="card" id="mainPanel" style="display:none;">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-      <h2 style="margin:0;">⚡ Quản Lý Key</h2>
-      <button class="secondary" id="lockBtn" style="padding:6px 10px; font-size:12px;">Khóa Web</button>
-    </div>
-    
-    <!-- Chữ By Teddy Mod đã được làm to ra và cách điệu tại đây -->
-    <div class="brand-title">👑 By Teddy Mod</div>
+  <!-- ================= HEADER / NAVBAR ================= -->
+  <header class="sticky top-0 z-40 w-full border-b border-white/[0.06] bg-[#06050a]/75 backdrop-blur-xl">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 h-16 md:h-[72px] flex items-center justify-between gap-4">
 
-    <div class="row">
-      <input type="text" id="newKey" placeholder="Mã Key (để trống = tự tạo)">
-      <button class="secondary" id="randomBtn">🎲 Random</button>
-    </div>
-    <div class="row">
-      <select id="durationSelect">
-        <option value="1h">1 Giờ</option>
-        <option value="1d" selected>1 Ngày (24h)</option>
-        <option value="7d">7 Ngày (1 Tuần)</option>
-        <option value="30d">30 Ngày (1 Tháng)</option>
-        <option value="LIFETIME">Vĩnh viễn (LIFETIME)</option>
-        <option value="CUSTOM">Chọn ngày giờ cụ thể...</option>
-      </select>
-      <input type="datetime-local" id="customDate" style="display:none;">
-      <input type="text" id="noteInput" placeholder="Ghi chú (Tên khách...)">
-    </div>
-    <button style="width:100%;" id="addKeyBtn">➕ Thêm & Lưu Key Lên GitHub</button>
-    <div class="status" id="statusMsg"></div>
-  </div>
+      <!-- Left: Logo Bgd Hub (Neon Purple B Style) -->
+      <a href="#" class="flex items-center gap-2.5 group shrink-0">
+        <div class="w-9 h-9 md:w-10 md:h-10 rounded-xl bg-black border border-violet-500/40 flex items-center justify-center shadow-[0_0_18px_rgba(139,92,246,0.45)] group-hover:shadow-[0_0_24px_rgba(167,139,250,0.7)] transition">
+          <svg viewBox="0 0 64 64" class="w-7 h-7" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="logoGrad" x1="12" y1="10" x2="54" y2="54" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#f3e8ff"/>
+                <stop offset="0.45" stop-color="#a855f7"/>
+                <stop offset="1" stop-color="#6d28d9"/>
+              </linearGradient>
+            </defs>
+            <!-- Orbit ring -->
+            <ellipse cx="32" cy="34" rx="26" ry="9" transform="rotate(-18 32 34)" stroke="url(#logoGrad)" stroke-width="2.6" stroke-opacity="0.9"/>
+            <!-- Sharp stylized B -->
+            <path d="M22 16H38C44 16 47 19.5 45.5 24.5C44.5 28 41.5 30 38 30.5C42.5 31.2 45 34.5 43.5 40C41.8 45.5 37 48 30.5 48H18L22 16Z" fill="url(#logoGrad)"/>
+            <path d="M28.5 22H35C37.5 22 38.5 23.2 38 25C37.5 26.8 36 27.8 33.5 27.8H27.2L28.5 22Z" fill="#06050a"/>
+            <path d="M26 33.5H33.2C36 33.5 37.2 35 36.6 37.2C36 39.5 34.2 41 31.2 41H24.6L26 33.5Z" fill="#06050a"/>
+            <!-- Sparkles -->
+            <path d="M51 11L52.2 14.8L56 16L52.2 17.2L51 21L49.8 17.2L46 16L49.8 14.8L51 11Z" fill="#f3e8ff"/>
+            <path d="M12 24L13 26.8L15.8 27.8L13 28.8L12 31.6L11 28.8L8.2 27.8L11 26.8L12 24Z" fill="#d8b4fe"/>
+          </svg>
+        </div>
+        <div class="flex flex-col leading-none">
+          <span class="font-display font-extrabold text-[15px] md:text-[17px] tracking-wider text-white">BGD HUB</span>
+          <span class="text-[9px] font-semibold tracking-[0.28em] text-violet-300/80 uppercase mt-0.5">BLOX FRUITS</span>
+        </div>
+      </a>
 
-  <!-- Danh sách Key -->
-  <div class="card" id="listPanel" style="display:none;">
-    <div style="display:flex; justify-content:space-between; align-items:center;">
-      <h3 style="margin:0;">📋 Danh sách Key (<span id="keyCount">0</span>)</h3>
-      <button class="secondary" id="reloadBtn" style="padding:6px 10px; font-size:12px;">🔄 Tải lại</button>
-    </div>
-    <div style="overflow-x:auto;">
-      <table>
-        <thead>
-          <tr>
-            <th>Mã Key</th>
-            <th>Hết Hạn (UTC+7)</th>
-            <th>Ghi Chú</th>
-            <th>Trạng Thái</th>
-            <th>Thao Tác</th>
-          </tr>
-        </thead>
-        <tbody id="keyTableBody"></tbody>
-      </table>
-    </div>
+      <!-- Center: Clean Pill Menu (NO Login, NO Nạp tiền) -->
+      <nav class="hidden xl:flex items-center gap-1 text-[13px] font-medium text-gray-300">
+        <a href="#" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/[0.08] border border-white/[0.14] text-white shadow-[0_0_12px_rgba(139,92,246,0.2)]">
+          <i data-lucide="home" class="w-3.5 h-3.5 text-violet-300"></i>
+          <span>Trang chủ</span>
+        </a>
+
+        <!-- Script Dropdown -->
+        <div class="relative nav-dropdown">
+          <button class="flex items-center gap-1.5 px-3 py-1.5 rounded-full hover:text-white hover:bg-white/[0.05] transition">
+            <i data-lucide="file-code-2" class="w-3.5 h-3.5 text-gray-400"></i>
+            <span>Script</span>
+            <i data-lucide="chevron-down" class="w-3 h-3 text-gray-400"></i>
+          </button>
+          <div class="dropdown-menu absolute left-0 top-full mt-2 w-52 rounded-xl bg-[#110e1c]/95 border border-violet-500/25 p-1.5 shadow-2xl backdrop-blur-xl">
+            <a href="#preview" class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-gray-200 hover:bg-violet-500/20 hover:text-white">
+              <i data-lucide="swords" class="w-4 h-4 text-violet-400"></i> Blox Fruits v1.64
+            </a>
+            <a href="#preview" class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-gray-200 hover:bg-violet-500/20 hover:text-white">
+              <i data-lucide="flame" class="w-4 h-4 text-violet-400"></i> Auto Farm & Raid
+            </a>
+            <a href="#preview" class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-gray-200 hover:bg-violet-500/20 hover:text-white">
+              <i data-lucide="server" class="w-4 h-4 text-violet-400"></i> Hop Server Rip Indra
+            </a>
+          </div>
+        </div>
+
+        <a href="#preview" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full hover:text-white hover:bg-white/[0.05] transition">
+          <i data-lucide="shopping-bag" class="w-3.5 h-3.5 text-gray-400"></i>
+          <span>Sản phẩm</span>
+        </a>
+
+        <a href="#status" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full hover:text-white hover:bg-white/[0.05] transition">
+          <i data-lucide="activity" class="w-3.5 h-3.5 text-gray-400"></i>
+          <span>Trạng thái</span>
+        </a>
+
+        <a href="#preview" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full hover:text-white hover:bg-white/[0.05] transition">
+          <i data-lucide="terminal" class="w-3.5 h-3.5 text-gray-400"></i>
+          <span>Executor</span>
+        </a>
+
+        <a href="#preview" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full hover:text-white hover:bg-white/[0.05] transition">
+          <i data-lucide="box" class="w-3.5 h-3.5 text-violet-400"></i>
+          <span>Blox Fruits</span>
+          <span class="px-1.5 py-0.5 text-[10px] font-bold rounded-md bg-violet-600 text-white leading-none shadow-[0_0_8px_rgba(139,92,246,0.7)]">Mới</span>
+        </a>
+
+        
+
+        <!-- Help Dropdown -->
+        <<div class="relative nav-dropdown">
+  <button class="flex items-center gap-1.5 px-3 py-1.5 rounded-full hover:text-white hover:bg-white/[0.05] transition">
+    <i data-lucide="help-circle" class="w-3.5 h-3.5 text-gray-400"></i>
+    <span>Trợ giúp</span>
+    <i data-lucide="chevron-down" class="w-3 h-3 text-gray-400"></i>
+  </button>
+
+  <div class="dropdown-menu absolute right-0 top-full mt-2 w-48 rounded-xl bg-[#110e1c]/95 border border-violet-500/25 p-1.5 shadow-2xl backdrop-blur-xl">
+
+    <a
+      href="https://www.tiktok.com/@jun.binff"
+      target="_blank"
+      rel="noopener noreferrer"
+      class="flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-gray-200 hover:bg-violet-500/20 hover:text-white transition"
+    >
+      <i data-lucide="message-circle" class="w-4 h-4 text-violet-400"></i>
+      TikTok Hỗ trợ
+    </a>
+
   </div>
 </div>
+      </nav>
 
-<script>
-  // ================= CẤU HÌNH HỆ THỐNG =================
-  const OWNER = "bogiadatindo-dot";
-  const REPO = "key";
-  const FILE_PATH = "key";
+      <!-- Right: Theme Toggle, Language VI, Lấy Key CTA -->
+      <div class="flex items-center gap-2.5 shrink-0">
+        <!-- Moon Theme Icon -->
+        <button id="theme-toggle" title="Chuyển đổi giao diện" class="w-9 h-9 rounded-full flex items-center justify-center text-gray-300 hover:text-white hover:bg-white/[0.08] transition">
+          <i data-lucide="moon" class="w-4 h-4"></i>
+        </button>
 
-  const ADMIN_PIN = "123456";
-  const GITHUB_TOKEN = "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";
-  // ====================================================
+        <!-- Language VI -->
+        <button class="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-semibold text-gray-200 hover:bg-white/[0.06] border border-white/[0.08] transition">
+          <svg viewBox="0 0 30 20" class="w-4 h-3 rounded-[2px] overflow-hidden shrink-0">
+            <rect width="30" height="20" fill="#DA251D"/>
+            <polygon points="15,4 16.4,8.3 21,8.3 17.3,11 18.7,15.3 15,12.6 11.3,15.3 12.7,11 9,8.3 13.6,8.3" fill="#FFFF00"/>
+          </svg>
+          <span>VI</span>
+          <i data-lucide="chevron-down" class="w-3 h-3 text-gray-400"></i>
+        </button>
 
-  let currentSha = "";
-  let keyList = [];
+        <!-- Primary CTA: Lấy Key -->
+        <button onclick="openKeyModal()" class="btn-neon-purple flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-white cursor-pointer">
+          <span>Lấy Key</span>
+          <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
+        </button>
 
-  document.addEventListener("DOMContentLoaded", () => {
-    document.getElementById("loginBtn").addEventListener("click", checkPin);
-    document.getElementById("pinInput").addEventListener("keyup", (e) => {
-      if (e.key === "Enter") checkPin();
-    });
+        <!-- Mobile Menu Button -->
+        <button id="mobile-menu-btn" class="xl:hidden w-9 h-9 rounded-xl bg-white/[0.06] border border-white/10 flex items-center justify-center text-gray-200">
+          <i data-lucide="menu" class="w-5 h-5"></i>
+        </button>
+      </div>
+    </div>
 
-    document.getElementById("lockBtn").addEventListener("click", lockDashboard);
-    document.getElementById("randomBtn").addEventListener("click", generateRandomKey);
-    document.getElementById("durationSelect").addEventListener("change", toggleCustomDate);
-    document.getElementById("addKeyBtn").addEventListener("click", addKey);
-    document.getElementById("reloadBtn").addEventListener("click", loadKeys);
+    <!-- Mobile Navigation Drawer -->
+    <div id="mobile-menu" class="hidden xl:hidden border-t border-white/[0.08] bg-[#0a0812]/95 backdrop-blur-xl px-4 py-4 space-y-2">
+      <a href="#" class="flex items-center gap-2 px-3 py-2 rounded-lg bg-violet-500/20 text-white text-sm font-semibold">
+        <i data-lucide="home" class="w-4 h-4 text-violet-300"></i> Trang chủ
+      </a>
+      <a href="#preview" class="flex items-center gap-2 px-3 py-2 rounded-lg text-gray-300 hover:bg-white/5 text-sm">
+        <i data-lucide="file-code-2" class="w-4 h-4"></i> Script & Blox Fruits v1.64
+      </a>
+      <a href="#preview" class="flex items-center gap-2 px-3 py-2 rounded-lg text-gray-300 hover:bg-white/5 text-sm">
+        <i data-lucide="shopping-bag" class="w-4 h-4"></i> Sản phẩm
+      </a>
+      <a href="#status" class="flex items-center gap-2 px-3 py-2 rounded-lg text-gray-300 hover:bg-white/5 text-sm">
+        <i data-lucide="activity" class="w-4 h-4"></i> Trạng thái
+      </a>
+      <a href="#preview" class="flex items-center gap-2 px-3 py-2 rounded-lg text-gray-300 hover:bg-white/5 text-sm">
+        <i data-lucide="terminal" class="w-4 h-4"></i> Executor
+      </a>
+      <a href="#preview" class="flex items-center gap-2 px-3 py-2 rounded-lg text-gray-300 hover:bg-white/5 text-sm">
+        <i data-lucide="book-open" class="w-4 h-4"></i> Tài liệu & Trợ giúp
+      </a>
+    </div>
+  </header>
 
-    if (sessionStorage.getItem("admin_unlocked") === "true") {
-      unlockUI();
-    }
-  });
+  <!-- ================= HERO SECTION ================= -->
+  <main class="relative z-10">
+    <section id="status" class="pt-16 sm:pt-20 md:pt-24 pb-16 sm:pb-24 px-4 sm:px-6 text-center max-w-5xl mx-auto flex flex-col items-center">
 
-  function checkPin() {
-    const input = document.getElementById("pinInput").value.trim();
-    if (input === ADMIN_PIN) {
-      sessionStorage.setItem("admin_unlocked", "true");
-      unlockUI();
-    } else {
-      alert("Sai mật khẩu quản trị!");
-    }
-  }
+      <!-- Status Pill Badge -->
+    
 
-  function unlockUI() {
-    document.getElementById("loginCard").style.display = "none";
-    document.getElementById("mainPanel").style.display = "block";
-    document.getElementById("listPanel").style.display = "block";
-    loadKeys();
-  }
+      <!-- Hero Heading -->
+      <h1 class="font-display font-extrabold tracking-tight text-white text-4xl sm:text-6xl md:text-[74px] leading-[1.08] mb-6 drop-shadow-[0_10px_35px_rgba(0,0,0,0.6)]">
+        Thế hệ tiếp theo<br>
+        <span class="font-bold text-white">của</span> <span class="text-gradient-purple">Bgd Hub</span>
+      </h1>
 
-  function lockDashboard() {
-    sessionStorage.removeItem("admin_unlocked");
-    location.reload();
-  }
+      <!-- Subtitle Description -->
+      <p class="max-w-2xl text-sm sm:text-base md:text-[17px] text-gray-300/90 leading-relaxed mb-7 font-normal">
+        <strong class="text-white font-semibold">Công cụ hỗ trợ Roblox cao cấp</strong> được xây dựng để hiệu suất mượt mà và sử dụng hàng ngày đáng tin cậy. Hỗ trợ nhiều trò chơi, hoạt động trên mobile và PC, và đã <strong class="text-white font-semibold">phát triển từ năm 2026</strong>.
+      </p>
 
-  function setStatus(msg) {
-    document.getElementById("statusMsg").innerText = msg;
-  }
+      <!-- Community Stats -->
+      <div class="flex flex-wrap items-center justify-center gap-5 sm:gap-7 text-xs sm:text-sm text-gray-300 mb-9">
+        <div class="flex items-center gap-2">
+          <!-- Discord Icon SVG -->
+          <svg class="w-4.5 h-4.5 w-5 h-5 text-[#8b9bfa]" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.09 14.09 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/>
+          </svg>
+          <span><strong class="text-white font-bold">111,250</strong> thành viên</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_10px_#34d399]"></span>
+          <span><strong class="text-white font-bold">6,458</strong> đang online</span>
+        </div>
+      </div>
 
-  function generateRandomKey() {
-    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-    let res = "VIP-";
-    for (let i = 0; i < 8; i++) res += chars.charAt(Math.floor(Math.random() * chars.length));
-    document.getElementById("newKey").value = res;
-  }
+      <!-- CTA Button Pair -->
+      <div class="flex flex-wrap items-center justify-center gap-3.5">
+        <a href="#preview" class="btn-neon-purple inline-flex items-center gap-2 px-6 py-3.5 rounded-xl text-sm sm:text-[15px] font-bold text-white">
+          <span>Khám phá Script</span>
+          <i data-lucide="chevron-right" class="w-4 h-4"></i>
+        </a>
+        
+      </div>
+    </section>
 
-  function toggleCustomDate() {
-    const val = document.getElementById("durationSelect").value;
-    document.getElementById("customDate").style.display = (val === "CUSTOM") ? "block" : "none";
-  }
+    <!-- ================= INTERACTIVE UI PREVIEW SECTION ================= -->
+    <section id="preview" class="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 pb-24">
+      <div class="text-center mb-10">
+        <span class="inline-block px-3 py-1 rounded-full text-[11px] font-bold tracking-widest uppercase bg-violet-500/15 border border-violet-500/30 text-violet-300 mb-3">
+          Interactive UI Preview
+        </span>
+        <h2 class="font-display font-bold text-2xl sm:text-3xl md:text-4xl text-white">
+          Trải nghiệm giao diện <span class="text-gradient-purple">Bgd Hub v1.64</span>
+        </h2>
+        <p class="text-gray-400 text-sm sm:text-base mt-2">
+          Bấm chuyển tab bên trái, bật/tắt công tắc hoặc kéo thanh trượt Fast Attack để trải nghiệm trực tiếp.
+        </p>
+      </div>
 
-  function formatVNDate(dateObj) {
-    const vnTime = new Date(dateObj.toLocaleString("en-US", { timeZone: "Asia/Ho_Chi_Minh" }));
-    const y = vnTime.getFullYear();
-    const m = String(vnTime.getMonth() + 1).padStart(2, "0");
-    const d = String(vnTime.getDate()).padStart(2, "0");
-    const h = String(vnTime.getHours()).padStart(2, "0");
-    const min = String(vnTime.getMinutes()).padStart(2, "0");
-    return `${y}-${m}-${d} ${h}:${min}`;
-  }
+      <!-- Hub Window Simulation -->
+      <div class="rounded-2xl border-2 border-[#5d5c4a]/80 bg-[#19181d]/90 backdrop-blur-xl shadow-[0_40px_100px_rgba(0,0,0,0.8),0_0_80px_rgba(124,58,237,0.22)] overflow-hidden">
 
-  function calculateExpiry() {
-    const type = document.getElementById("durationSelect").value;
-    if (type === "LIFETIME") return "LIFETIME";
-    if (type === "CUSTOM") {
-      const customVal = document.getElementById("customDate").value;
-      if (!customVal) return null;
-      return customVal.replace("T", " ");
-    }
-    const now = new Date();
-    if (type === "1h") now.setHours(now.getHours() + 1);
-    if (type === "1d") now.setDate(now.getDate() + 1);
-    if (type === "7d") now.setDate(now.getDate() + 7);
-    if (type === "30d") now.setDate(now.getDate() + 30);
-    return formatVNDate(now);
-  }
+        <!-- Hub Top Bar -->
+        <div class="h-12 bg-[#2d2c33]/85 border-b border-[#5d5c4a]/80 px-4 flex items-center justify-between">
+          <div class="flex items-center gap-1.5">
+            <span class="w-3 h-3 rounded-full bg-rose-500/80"></span>
+            <span class="w-3 h-3 rounded-full bg-amber-400/80"></span>
+            <span class="w-3 h-3 rounded-full bg-emerald-400/80"></span>
+          </div>
+          <div class="font-display font-bold text-sm sm:text-base tracking-wide flex items-center gap-1.5">
+            <span class="text-[#8f84ff]">Bgd Hub</span>
+            <span class="text-white">- Blox Fruits v1.64</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="openKeyModal()" class="px-2.5 py-1 rounded-md bg-violet-600/80 hover:bg-violet-500 text-[11px] font-bold text-white transition cursor-pointer">
+              Copy Script
+            </button>
+          </div>
+        </div>
 
-  async function loadKeys() {
-    setStatus("⏳ Đang tải danh sách key từ GitHub...");
-    try {
-      const res = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/contents/${FILE_PATH}?t=${Date.now()}`, {
-        headers: { "Authorization": `Bearer ${GITHUB_TOKEN}`, "Accept": "application/vnd.github.v3+json" }
-      });
-      if (!res.ok) throw new Error("Không thể tải file! Token có thể không hợp lệ hoặc hết hạn.");
-      const data = await res.json();
-      currentSha = data.sha;
+        <!-- Hub Body: Sidebar + Content Panel -->
+        <div class="p-3 sm:p-4 grid grid-cols-1 md:grid-cols-[260px_1fr] gap-3 sm:gap-4 min-h-[540px]">
+
+          <!-- Left Sidebar -->
+          <aside class="rounded-xl bg-[#1b1b1d] border border-[#343436] p-3 flex flex-col max-h-[560px]">
+            <!-- Search Box -->
+            <div class="h-10 rounded-lg bg-[#252528] px-3 flex items-center gap-2.5 text-gray-400 text-xs mb-3 shrink-0">
+              <i data-lucide="search" class="w-4 h-4 shrink-0"></i>
+              <input id="hub-search" type="text" placeholder="Search section or Func" class="bg-transparent border-none outline-none text-white placeholder-gray-400 w-full text-xs">
+            </div>
+
+            <!-- Tabs List -->
+            <div id="hub-tabs" class="hub-scroll overflow-y-auto flex-1 space-y-1 pr-1">
+              <!-- Generated by JS -->
+            </div>
+          </aside>
+
+          <!-- Right Content Panel -->
+          <div class="rounded-xl bg-[#121214] border border-[#343436] p-4 sm:p-5 flex flex-col overflow-hidden">
+            <div class="flex items-center justify-between mb-4">
+              <h3 id="hub-page-title" class="font-display font-bold text-xl sm:text-2xl text-white">Home</h3>
+              <span class="text-[11px] font-mono px-2.5 py-1 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                Status: Active
+              </span>
+            </div>
+
+            <div id="hub-page-content" class="space-y-4 overflow-y-auto hub-scroll pr-1">
+              <!-- Generated dynamically by JS -->
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ================= FOOTER ================= -->
+  <footer class="relative z-10 border-t border-white/[0.06] bg-[#050408]/90 py-8 px-4 text-center">
+    <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-gray-400">
+      <div class="flex items-center gap-2">
+        <span class="font-display font-extrabold text-white tracking-wider">BGD HUB</span>
+        <span>• Blox Fruits v1.64 • Phát triển từ năm 2021</span>
+      </div>
+      <div class="flex items-center gap-5">
+        <a href="#" class="hover:text-violet-300 transition">Trang chủ</a>
+        <a href="#preview" class="hover:text-violet-300 transition">Xem trước UI</a>
+        <button onclick="openKeyModal()" class="hover:text-violet-300 transition cursor-pointer">Lấy Key</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ================= MODAL: LẤY KEY / COPY SCRIPT ================= -->
+  <div id="key-modal" class="hidden fixed inset-0 z-50 items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="modal-animate w-full max-w-lg rounded-2xl bg-[#12101c] border border-violet-500/40 shadow-[0_0_60px_rgba(139,92,246,0.35)] p-6 relative">
+      <button onclick="closeKeyModal()" class="absolute right-4 top-4 w-8 h-8 rounded-lg bg-white/5 hover:bg-white/10 flex items-center justify-center text-gray-300 cursor-pointer">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-10 h-10 rounded-xl bg-violet-600/20 border border-violet-500/40 flex items-center justify-center text-violet-300">
+          <i data-lucide="key-round" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 class="font-display font-bold text-lg text-white">Lấy Key & Script Bgd Hub</h3>
+          <p class="text-xs text-gray-400">Phiên bản Blox Fruits v1.64 (Roblox c1f9d02)</p>
+        </div>
+      </div>
+
+      <!-- Loadstring Box -->
+      <div class="mb-4">
+        <label class="block text-xs font-semibold text-gray-300 mb-1.5">Script Loadstring</label>
+        <div class="flex items-center gap-2 rounded-xl bg-[#09080f] border border-white/10 p-2.5">
+          <code id="script-code" class="text-xs font-mono text-violet-300 truncate flex-1">loadstring(game:HttpGet("https://raw.githubusercontent.com/bgdhub/bloxfuit/refs/heads/main/BgdLoader.lua"))()</code>
+          <button onclick="copyText('script-code', 'Đã sao chép Script!')" class="px-3 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-500 text-xs font-bold text-white shrink-0 transition cursor-pointer">
+            Copy
+          </button>
+        </div>
+      </div>
+
+      <!-- Key Generator Box -->
       
-      const decodedText = decodeURIComponent(escape(atob(data.content.replace(/\n/g, ""))));
-      parseAndRender(decodedText);
-      setStatus("✅ Đã đồng bộ dữ liệu mới nhất.");
-    } catch (err) {
-      setStatus("❌ " + err.message);
+      
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-6 right-6 z-50 translate-y-20 opacity-0 pointer-events-none transition-all duration-300 rounded-xl bg-[#161324] border border-violet-500/50 px-4 py-3 shadow-[0_10px_30px_rgba(0,0,0,0.6),0_0_20px_rgba(139,92,246,0.35)] flex items-center gap-2.5">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+    <span id="toast-msg" class="text-xs sm:text-sm font-semibold text-white">Đã sao chép!</span>
+  </div>
+
+  <script>
+    // Initialize Lucide icons
+    lucide.createIcons();
+
+    // Mobile Menu Toggle
+    const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+    const mobileMenu = document.getElementById('mobile-menu');
+    mobileMenuBtn.addEventListener('click', () => {
+      mobileMenu.classList.toggle('hidden');
+    });
+
+    // Subtle Theme Tint Toggle (keeps dark neon aesthetic)
+    document.getElementById('theme-toggle').addEventListener('click', () => {
+      showToast('Giao diện Dark Neon được tối ưu cho Bgd Hub.');
+    });
+
+    // ================= HALFTONE WAVE CANVAS =================
+    const canvas = document.getElementById('halftone-canvas');
+    const ctx = canvas.getContext('2d');
+    let cw, ch, time = 0;
+
+    function resizeCanvas() {
+      cw = canvas.width = window.innerWidth;
+      ch = canvas.height = window.innerHeight;
     }
-  }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
 
-  function parseAndRender(rawText) {
-    const lines = rawText.split(/\r?\n/).filter(l => l.trim() !== "");
-    keyList = lines.map(line => {
-      const parts = line.split("|");
-      return {
-        key: (parts[0] || "").trim(),
-        expiry: (parts[1] || "LIFETIME").trim(),
-        note: (parts[2] || "").trim()
-      };
-    });
+    function drawHalftone() {
+      ctx.clearRect(0, 0, cw, ch);
+      const spacing = 22;
+      const cols = Math.ceil(cw / spacing);
+      const rows = Math.ceil(ch / spacing);
 
-    const tbody = document.getElementById("keyTableBody");
-    tbody.innerHTML = "";
-    document.getElementById("keyCount").innerText = keyList.length;
+      for (let i = 0; i <= cols; i++) {
+        for (let j = 0; j <= rows; j++) {
+          const x = i * spacing;
+          const y = j * spacing;
 
-    const nowVNStr = formatVNDate(new Date());
+          // Distance from edges (stronger dots at left/right/top-right corners)
+          const nx = x / cw;
+          const ny = y / ch;
+          const distFromCenter = Math.hypot((nx - 0.5) * 1.6, (ny - 0.45) * 1.2);
+          const wave = Math.sin(nx * 5 + time * 0.6) * Math.cos(ny * 4 - time * 0.4);
 
-    keyList.forEach((item, index) => {
-      const isExpired = item.expiry !== "LIFETIME" && item.expiry < nowVNStr;
-      const tr = document.createElement("tr");
-      tr.innerHTML = `
-        <td><strong>${item.key}</strong></td>
-        <td>${item.expiry === "LIFETIME" ? "Vĩnh viễn" : item.expiry}</td>
-        <td>${item.note || "-"}</td>
-        <td><span class="badge ${isExpired ? 'expired' : 'active'}">${isExpired ? 'Hết hạn' : 'Hoạt động'}</span></td>
-        <td style="white-space:nowrap;">
-          <button class="copy" data-key="${item.key}">Copy</button>
-          <button class="danger delete-btn" data-index="${index}">Xóa</button>
-        </td>
-      `;
-      tbody.appendChild(tr);
-    });
+          const intensity = Math.max(0, Math.min(1, (distFromCenter - 0.25) * 0.95 + wave * 0.12));
+          if (intensity > 0.08) {
+            const radius = intensity * 4.2;
+            ctx.beginPath();
+            ctx.arc(x, y, radius, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(124, 58, 237, ${intensity * 0.34})`;
+            ctx.fill();
+          }
+        }
+      }
 
-    document.querySelectorAll(".copy").forEach(btn => {
-      btn.addEventListener("click", () => copyText(btn.getAttribute("data-key")));
-    });
-    document.querySelectorAll(".delete-btn").forEach(btn => {
-      btn.addEventListener("click", () => deleteKey(parseInt(btn.getAttribute("data-index"))));
-    });
-  }
+      time += 0.015;
+      requestAnimationFrame(drawHalftone);
+    }
+    drawHalftone();
 
-  async function syncToGitHub(commitMsg) {
-    setStatus("⏳ Đang lưu thay đổi lên GitHub...");
-    const contentStr = keyList.map(k => `${k.key}|${k.expiry}${k.note ? '|' + k.note : ''}`).join("\n");
-    const encodedContent = btoa(unescape(encodeURIComponent(contentStr)));
+    // ================= INTERACTIVE BGD HUB UI PREVIEW =================
+    const HUB_TABS = [
+      "Home", "EXP", "Cửa Hàng", "Trạng Thái & Server", "Hop",
+      "Người Chơi", "Cài Đặt Farm", "Giữ & Chọn Skill", "Farm",
+      "Trái, Raid, Dungeon", "Sự Kiện Biển", "Nâng Cấp Tộc",
+      "Lấy & Nâng Cấp Đồ", "Sự Kiện Núi Lửa", "ESP", "Tiện Ích",
+      "PVP", "Webhook", "Cài Đặt"
+    ];
 
-    try {
-      const res = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/contents/${FILE_PATH}`, {
-        method: "PUT",
-        headers: {
-          "Authorization": `Bearer ${GITHUB_TOKEN}`,
-          "Accept": "application/vnd.github.v3+json",
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          message: commitMsg,
-          content: encodedContent,
-          sha: currentSha
-        })
+    const HUB_PAGES = {
+      "Home": [
+        { section: "Giao diện", items: [
+          { type: "toggle", label: "Auto Load Script", on: true },
+          { type: "toggle", label: "Tự chọn phe Marine", on: true },
+          { type: "toggle", label: "Hit Shake", on: false },
+          { type: "button", label: "Copy Discord Bgd Hub", btn: "Copy" }
+        ]}
+      ],
+      "Cài Đặt Farm": [
+        { section: "Fast Attack (Tool)", items: [
+          { type: "toggle", label: "Tấn công nhanh (bắn remote của Tool)", on: true },
+          { type: "slider", label: "Tấn công nhanh: tầm đánh (stud)", min: 5, max: 300, val: 210 },
+          { type: "slider", label: "Tấn công nhanh: giãn cách (ms)", min: 10, max: 200, val: 45 },
+          { type: "toggle", label: "Hit Shake", on: true }
+        ]}
+      ],
+      "Hop": [
+        { section: "Hop Server", items: [
+          { type: "toggle", label: "Anti-Ban Hop 30p", on: true },
+          { type: "toggle", label: "Hop Khi Có Admin", on: true }
+        ]},
+        { section: "Hop Boss", items: [
+          { type: "toggle", label: "Hop Find Rip Indra", on: true },
+          { type: "toggle", label: "Đổi Server Tìm Dough King", on: false }
+        ]}
+      ],
+      "Trái, Raid, Dungeon": [
+        { section: "Raid Law", items: [
+          { type: "toggle", label: "Tự Mua Chip và Đánh Law", on: false }
+        ]},
+        { section: "Trái Ác Quỷ", items: [
+          { type: "toggle", label: "Trái Ác Quỷ Ngẫu Nhiên", on: true },
+          { type: "toggle", label: "Tự Cất Trái", on: true }
+        ]}
+      ],
+      "Nâng Cấp Tộc": [
+        { section: "Race V2 / V3 / V4 (tổng hợp)", items: [
+          { type: "toggle", label: "Tự Làm Trial", on: true },
+          { type: "toggle", label: "Tự Bật V3 Gần Cửa", on: true },
+          { type: "toggle", label: "Giết Người Chơi Khi Xong Trial", on: false }
+        ]}
+      ],
+      "Tiện Ích": [
+        { section: "Tối ưu", items: [
+          { type: "toggle", label: "Auto Memory Cleaner", on: true }
+        ]},
+        { section: "Người Chơi Cơ Bản", items: [
+          { type: "toggle", label: "Chế Độ An Toàn (Tiện ích)", on: true }
+        ]}
+      ]
+    };
+
+    let activeTab = "Cài Đặt Farm";
+    const tabsEl = document.getElementById('hub-tabs');
+    const titleEl = document.getElementById('hub-page-title');
+    const contentEl = document.getElementById('hub-page-content');
+    const searchEl = document.getElementById('hub-search');
+
+    function renderTabs(filter = "") {
+      tabsEl.innerHTML = "";
+      HUB_TABS.filter(t => t.toLowerCase().includes(filter.toLowerCase())).forEach(tab => {
+        const isActive = tab === activeTab;
+        const btn = document.createElement('button');
+        btn.className = `w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left text-xs sm:text-sm font-semibold transition cursor-pointer ${
+          isActive
+            ? 'bg-[#262335] text-white'
+            : 'text-gray-300 hover:bg-white/[0.04] hover:text-white'
+        }`;
+        btn.innerHTML = `
+          <span class="w-1.5 h-5 rounded-full transition ${isActive ? 'bg-[#6b5cf0] shadow-[0_0_10px_#6b5cf0]' : 'bg-transparent'}"></span>
+          <span class="truncate">${tab}</span>
+        `;
+        btn.onclick = () => {
+          activeTab = tab;
+          renderTabs(searchEl.value);
+          renderPage(tab);
+        };
+        tabsEl.appendChild(btn);
       });
-      if (!res.ok) throw new Error("Không thể lưu file! Hãy tải lại trang rồi thử lại.");
-      const result = await res.json();
-      currentSha = result.content.sha;
-      parseAndRender(contentStr);
-      setStatus("✅ Đã cập nhật lên Server thành công!");
-    } catch (err) {
-      setStatus("❌ " + err.message);
     }
-  }
 
-  async function addKey() {
-    let keyVal = document.getElementById("newKey").value.trim();
-    if (!keyVal) {
-      generateRandomKey();
-      keyVal = document.getElementById("newKey").value.trim();
+    function renderPage(tab) {
+      titleEl.textContent = tab;
+      const sections = HUB_PAGES[tab] || [
+        { section: `Cấu hình ${tab}`, items: [
+          { type: "toggle", label: `Bật tính năng ${tab} tự động`, on: false },
+          { type: "toggle", label: "Chế độ an toàn chống Kick", on: true },
+          { type: "button", label: "Cập nhật cấu hình mới nhất", btn: "Run" }
+        ]}
+      ];
+
+      contentEl.innerHTML = "";
+      sections.forEach(sec => {
+        const card = document.createElement('div');
+        card.className = "rounded-xl bg-[#0d0d0f] border border-[#2c2c30] p-3.5 space-y-2.5";
+        card.innerHTML = `<div class="text-center text-xs font-bold text-[#cfcfd4] tracking-wide mb-1">${sec.section}</div>`;
+
+        sec.items.forEach(item => {
+          const row = document.createElement('div');
+          if (item.type === 'toggle') {
+            row.className = "rounded-lg bg-[#161619] hover:bg-[#1c1b22] px-4 py-3 flex items-center justify-between gap-3 transition cursor-pointer";
+            let isOn = item.on;
+            const updateToggle = () => {
+              box.className = `w-6 h-6 rounded-md border-2 flex items-center justify-center shrink-0 transition ${
+                isOn ? 'border-[#cfd0e6] bg-[#6b5cf0]/20' : 'border-[#8f8f96]'
+              }`;
+              dot.style.opacity = isOn ? '1' : '0';
+              dot.style.transform = isOn ? 'scale(1)' : 'scale(0.4)';
+            };
+            row.innerHTML = `<span class="text-xs sm:text-sm font-semibold text-gray-100">${item.label}</span>`;
+            const box = document.createElement('div');
+            const dot = document.createElement('div');
+            dot.className = "w-3 h-3 rounded-[2px] bg-[#cfd0e6] transition-all duration-200";
+            box.appendChild(dot);
+            row.appendChild(box);
+            updateToggle();
+            row.onclick = () => {
+              isOn = !isOn;
+              updateToggle();
+              showToast(`${item.label}: ${isOn ? 'BẬT' : 'TẮT'}`);
+            };
+          } else if (item.type === 'slider') {
+            row.className = "rounded-lg bg-[#161619] px-4 py-3 space-y-2.5";
+            row.innerHTML = `
+              <div class="flex items-center justify-between text-xs sm:text-sm">
+                <span class="font-semibold text-gray-100">${item.label}</span>
+                <span class="font-mono text-violet-300 font-bold slider-val">${item.val}</span>
+              </div>
+              <input type="range" class="hub-slider" min="${item.min}" max="${item.max}" value="${item.val}">
+            `;
+            const slider = row.querySelector('input');
+            const valLabel = row.querySelector('.slider-val');
+            slider.addEventListener('input', (e) => {
+              valLabel.textContent = e.target.value;
+            });
+          } else if (item.type === 'button') {
+            row.className = "rounded-lg bg-[#161619] px-4 py-3 flex items-center justify-between gap-3";
+            row.innerHTML = `
+              <span class="text-xs sm:text-sm font-semibold text-gray-100">${item.label}</span>
+              <button class="px-4 py-1.5 rounded-md bg-[#5b4cf0] hover:bg-[#6d5ff5] text-xs font-bold text-white shadow-[0_0_12px_rgba(91,76,240,0.45)] transition cursor-pointer">${item.btn}</button>
+            `;
+            row.querySelector('button').onclick = () => {
+              showToast(`Đã thực thi: ${item.label}`);
+            };
+          }
+          card.appendChild(row);
+        });
+
+        contentEl.appendChild(card);
+      });
     }
-    if (keyList.some(k => k.key === keyVal)) return alert("Mã Key này đã tồn tại!");
 
-    const expiryVal = calculateExpiry();
-    if (!expiryVal) return alert("Vui lòng chọn ngày giờ hết hạn!");
-    const noteVal = document.getElementById("noteInput").value.trim().replace(/\|/g, "-");
+    searchEl.addEventListener('input', (e) => renderTabs(e.target.value));
+    renderTabs();
+    renderPage(activeTab);
 
-    keyList.unshift({ key: keyVal, expiry: expiryVal, note: noteVal });
-    document.getElementById("newKey").value = "";
-    document.getElementById("noteInput").value = "";
-    await syncToGitHub(`Add key ${keyVal}`);
-  }
+    // ================= MODAL & CLIPBOARD =================
+    const keyModal = document.getElementById('key-modal');
+    function openKeyModal() {
+      keyModal.classList.remove('hidden');
+      keyModal.classList.add('flex');
+    }
+    function closeKeyModal() {
+      keyModal.classList.add('hidden');
+      keyModal.classList.remove('flex');
+    }
+    keyModal.addEventListener('click', (e) => {
+      if (e.target === keyModal) closeKeyModal();
+    });
 
-  async function deleteKey(index) {
-    const target = keyList[index];
-    if (!confirm(`Xóa key "${target.key}"? Người dùng sẽ bị văng app ngay lập tức.`)) return;
-    keyList.splice(index, 1);
-    await syncToGitHub(`Delete key ${target.key}`);
-  }
+    function generateRandomKey() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      const seg = () => Array.from({ length: 4 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
+      document.getElementById('generated-key').textContent = `BGD-V164-${seg()}-${seg()}`;
+      showToast('Đã tạo Key mới thành công!');
+    }
 
-  function copyText(text) {
-    navigator.clipboard.writeText(text);
-    setStatus(`📋 Đã copy key: ${text}`);
-  }
-</script>
+    function copyText(elementId, message) {
+      const text = document.getElementById(elementId).textContent;
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast(message);
+      } catch (err) {
+        showToast('Không thể sao chép tự động.');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    let toastTimer;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      toast.classList.remove('translate-y-20', 'opacity-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('translate-y-20', 'opacity-0');
+      }, 2400);
+    }
+  </script>
 </body>
 </html>
